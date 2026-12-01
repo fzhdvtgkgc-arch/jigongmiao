@@ -376,6 +376,9 @@ input::placeholder{color:var(--text-3)}
 }
 .field input:focus{border-color:var(--primary);background:var(--card)}
 .field input[type=number]{font-variant-numeric:tabular-nums}
+.hm-box{display:flex;align-items:center;gap:5px}
+.hm-box input{padding:11px 4px;text-align:center;min-width:0;flex:1 1 0}
+.hm-box i{font-style:normal;font-size:11.5px;font-weight:700;color:var(--text-3);flex:0 0 auto}
 .hour-chips{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
 .hour-chips button{
   font-size:11px;font-weight:700;color:var(--text-2);background:var(--card-2);
@@ -1113,7 +1116,7 @@ function initial(name){
 
 /* ================= 状态 ================= */
 const KEY='gongshi_v1';
-const APP_VERSION='1.3.8';
+const APP_VERSION='1.3.9';
 function emptyState(){
   return { version:1, records:{}, presets:[], settings:{currency:'¥', theme:'light', autoBackup:true, jobColors:{}} };
 }
@@ -1172,9 +1175,29 @@ function compact(n){
   if(v>=10000)  return (v/10000).toFixed(1).replace(/\.0$/,'')+'万';
   return Math.round(v).toLocaleString('zh-CN');
 }
+/* 工时按分钟存储：内部仍是小数小时，但精度到 1 分钟，显示统一成 4h20m */
+function hmToHours(h, m){
+  const v = (Number(h)||0) + (Number(m)||0)/60;
+  return Math.round(v*10000)/10000;
+}
+function hoursToHM(h){
+  const total = Math.round((Number(h)||0) * 60);
+  return { h: Math.floor(total/60), m: total % 60 };
+}
 function hoursText(h){
-  const v = round2(h);
-  return (Number.isInteger(v)? v : v.toFixed(1)) + 'h';
+  const t = Math.round((Number(h)||0) * 60);
+  if(t <= 0) return '0h';
+  const hh = Math.floor(t/60), mm = t % 60;
+  if(!hh) return mm + 'm';
+  return hh + 'h' + (mm ? pad2(mm) + 'm' : '');
+}
+/* 中文口语版：4 小时 20 分 */
+function hoursCn(h){
+  const t = Math.round((Number(h)||0) * 60);
+  if(t <= 0) return '0 小时';
+  const hh = Math.floor(t/60), mm = t % 60;
+  if(!hh) return mm + ' 分钟';
+  return hh + ' 小时' + (mm ? ' ' + mm + ' 分' : '');
 }
 
 /* ================= 数据计算 ================= */
@@ -1676,7 +1699,7 @@ function renderSheet(){
 
   const ed = editingId ? state.records[editingId] : null;
   const fName  = ed ? ed.name  : '';
-  const fHours = ed ? ed.hours : '';
+  const fHM    = ed ? hoursToHM(ed.hours) : { h:'', m:'' };
   const fRate  = ed ? ed.rate  : '';
 
   $('#sheetBody').innerHTML =
@@ -1721,12 +1744,15 @@ function renderSheet(){
           '<label class="field"><span>时薪（'+esc(sym())+'）</span>'+
             '<input id="fRate" type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" value="'+esc(fRate)+'">'+
           '</label>'+
-          '<label class="field"><span>工作时长（小时）</span>'+
-            '<input id="fHours" type="number" inputmode="decimal" step="0.5" min="0" max="24" placeholder="0" value="'+esc(fHours)+'">'+
-          '</label>'+
+          '<div class="field"><span>工作时长</span>'+
+            '<div class="hm-box">'+
+              '<input id="fHours" type="number" inputmode="numeric" step="any" min="0" max="24" placeholder="0" value="'+(ed?fHM.h:'')+'"><i>时</i>'+
+              '<input id="fMins" type="number" inputmode="numeric" step="1" min="0" max="59" placeholder="0" value="'+(ed?fHM.m:'')+'"><i>分</i>'+
+            '</div>'+
+          '</div>'+
         '</div>'+
         '<div class="hour-chips">'+
-          [1,2,3,4,6,8].map(h=>'<button type="button" data-h="'+h+'">'+h+' 小时</button>').join('')+
+          [1,2,3,4,6,8].map(h=>'<button type="button" data-h="'+h+'">'+h+'h</button>').join('')+
         '</div>'+
         '<div class="calc-line"><span>本笔收入</span><b id="calcVal">'+esc(money(0))+'</b></div>'+
         '<div class="switch-row"><span class="lb">已经结账了</span>'+
@@ -1742,18 +1768,19 @@ function renderSheet(){
 
   // 表单初始化（只在修改记录时存在）
   if(ed){
-    const fh=$('#fHours'), fr=$('#fRate');
+    const fh=$('#fHours'), fm=$('#fMins'), fr=$('#fRate');
     const updateCalc = ()=>{
-      const v = round2((parseFloat(fh.value)||0)*(parseFloat(fr.value)||0));
+      const v = round2(hmToHours(fh.value, fm.value)*(parseFloat(fr.value)||0));
       $('#calcVal').textContent = money(v);
     };
     fh.addEventListener('input', updateCalc);
+    fm.addEventListener('input', updateCalc);
     fr.addEventListener('input', updateCalc);
     updateCalc();
 
     $('#recForm').addEventListener('submit', onSubmitRecord);
     $$('.hour-chips button', $('#sheetBody')).forEach(b=>{
-      b.addEventListener('click', ()=>{ fh.value = b.dataset.h; updateCalc(); });
+      b.addEventListener('click', ()=>{ fh.value = b.dataset.h; fm.value = ''; updateCalc(); });
     });
     $('#cancelEdit').addEventListener('click', ()=>{ editingId=null; renderSheet(); });
     $('#delRec').addEventListener('click', ()=>{
@@ -1803,7 +1830,7 @@ function bindSwipeDelete(){
 function onSubmitRecord(e){
   e.preventDefault();
   const name = $('#fName').value.trim();
-  const hours = parseFloat($('#fHours').value)||0;
+  const hours = hmToHours($('#fHours').value, $('#fMins').value);
   const rate  = parseFloat($('#fRate').value)||0;
   const paid  = $('#fPaid').checked;
 
@@ -1904,11 +1931,14 @@ function openHoursSheet(p, date){
     '<div class="card"><div class="card-pad">'+
       '<div class="card-title" style="margin-bottom:13px">这一班做了多久？</div>'+
       '<div class="hour-chips">'+
-        [1,2,3,4,6,8].map(h=>'<button type="button" data-h="'+h+'">'+h+' 小时</button>').join('')+
+        [1,2,3,4,6,8].map(h=>'<button type="button" data-h="'+h+'">'+h+'h</button>').join('')+
       '</div>'+
-      '<label class="field" style="margin-top:14px"><span>工作时长（小时）</span>'+
-        '<input id="qhHours" type="number" inputmode="decimal" step="0.5" min="0" max="24" placeholder="0" autofocus>'+
-      '</label>'+
+      '<div class="field" style="margin-top:14px"><span>工作时长</span>'+
+        '<div class="hm-box">'+
+          '<input id="qhHours" type="number" inputmode="numeric" step="any" min="0" max="24" placeholder="0"><i>时</i>'+
+          '<input id="qhMins" type="number" inputmode="numeric" step="1" min="0" max="59" placeholder="0"><i>分</i>'+
+        '</div>'+
+      '</div>'+
       '<div class="calc-line"><span>本笔收入</span><b id="qhCalc">'+esc(money(0))+'</b></div>'+
       '<div class="switch-row"><span class="lb">已经结账了</span>'+
         '<input type="checkbox" class="switch" id="qhPaid" '+(paidDefault?'checked':'')+'></div>'+
@@ -1923,20 +1953,21 @@ function openHoursSheet(p, date){
   $('#sheet').scrollTop = 0;
   selDate = date; editingId = null;
 
-  const hEl = $('#qhHours');
+  const hEl = $('#qhHours'), mEl = $('#qhMins');
   const calc = ()=>{
-    const v = round2((parseFloat(hEl.value)||0)*(Number(p.rate)||0));
+    const v = round2(hmToHours(hEl.value, mEl.value)*(Number(p.rate)||0));
     $('#qhCalc').textContent = money(v);
   };
   hEl.addEventListener('input', calc);
+  mEl.addEventListener('input', calc);
   $$('#sheetBody .hour-chips button').forEach(function(b){
-    b.addEventListener('click', function(){ hEl.value = b.dataset.h; calc(); });
+    b.addEventListener('click', function(){ hEl.value = b.dataset.h; mEl.value = ''; calc(); });
   });
 
   $('#sheetClose').addEventListener('click', closeSheet);
   $('#hoursBack').addEventListener('click', function(){ openSheet(date); });
   $('#qhSave').addEventListener('click', function(){
-    const h = parseFloat(hEl.value)||0;
+    const h = hmToHours(hEl.value, mEl.value);
     if(h<=0){ toast('填一下做了几小时'); hEl.focus(); return; }
     const rec = {
       id: uid(), date: date, name: p.name,
@@ -1960,7 +1991,7 @@ function openPresetEditor(p, backTo){
   const backDate = backTo || null;
   const name = p? p.name : '';
   const rate = p? p.rate : '';
-  const hours = p? (p.hours||'') : '';
+  const hmm = p ? hoursToHM(p.hours) : { h:'', m:'' };
 
   const html =
     '<div class="sheet-head">'+
@@ -1975,8 +2006,12 @@ function openPresetEditor(p, backTo){
         '<div class="f-row two">'+
           '<label class="field"><span>时薪（'+esc(sym())+'）</span>'+
             '<input id="pRate" type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" value="'+esc(rate)+'"></label>'+
-          '<label class="field"><span>默认时长（小时）</span>'+
-            '<input id="pHours" type="number" inputmode="decimal" step="0.5" min="0" max="24" placeholder="可留空" value="'+esc(hours)+'"></label>'+
+          '<div class="field"><span>默认时长（可留空）</span>'+
+            '<div class="hm-box">'+
+              '<input id="pHours" type="number" inputmode="numeric" step="any" min="0" max="24" placeholder="0" value="'+hmm.h+'"><i>时</i>'+
+              '<input id="pMins" type="number" inputmode="numeric" step="1" min="0" max="59" placeholder="0" value="'+hmm.m+'"><i>分</i>'+
+            '</div>'+
+          '</div>'+
         '</div>'+
         '<p style="font-size:11.5px;color:var(--text-3);margin:0;line-height:1.6">'+
           '填写默认时长后，点快捷方式就能直接生成一笔完整记录；留空则只带出名称和时薪。'+
@@ -1999,7 +2034,7 @@ function openPresetEditor(p, backTo){
     ev.preventDefault();
     const n = $('#pName').value.trim();
     const r = parseFloat($('#pRate').value)||0;
-    const h = parseFloat($('#pHours').value)||0;
+    const h = hmToHours($('#pHours').value, $('#pMins').value);
     if(!n){ toast('填个名称'); return; }
     if(r<=0){ toast('时薪要大于 0'); return; }
     let newId = null;
@@ -2811,12 +2846,13 @@ function exportJSON(){
   toast('备份已导出');
 }
 function exportCSV(){
-  const rows = [['日期','星期','兼职名称','工作时长(小时)','时薪','金额','结算状态']];
+  const rows = [['日期','星期','兼职名称','时长(小时)','时长(分钟)','时薪','金额','结算状态']];
   Object.values(state.records)
     .sort((a,b)=> a.date<b.date?-1:a.date>b.date?1:(a.createdAt||0)-(b.createdAt||0))
     .forEach(r=>{
       const d = parseYmd(r.date);
-      rows.push([r.date, WEEK[d.getDay()], r.name, r.hours, r.rate, recAmount(r), r.paid?'已结':'未结']);
+      const hm = hoursToHM(r.hours);
+      rows.push([r.date, WEEK[d.getDay()], r.name, hm.h, hm.m, r.rate, recAmount(r), r.paid?'已结':'未结']);
     });
   const csv = '\ufeff'+rows.map(row=> row.map(c=>{
     const s = String(c);
@@ -3608,8 +3644,7 @@ function openMonthSheet(){
 
 /* 日历页内联展开：像纸质月历一样，每格塞当天所有班次的小卡 */
 function hShort(h){
-  const v = Number(h)||0;
-  return (Number.isInteger(v) ? v : Math.round(v*10)/10) + 'h';
+  return hoursText(h);
 }
 
 function renderMonthList(scroll){
@@ -4049,6 +4084,21 @@ window.__gs = {
     var p = String(d).split('-');
     return p.length === 3 ? (Number(p[1]) + '月' + Number(p[2]) + '日') : String(d);
   }
+  /* 工时显示：4h20m / 3m */
+  function hText(h){
+    var t = Math.round((Number(h)||0) * 60);
+    if(t <= 0) return '0h';
+    var hh = Math.floor(t/60), mm = t%60;
+    if(!hh) return mm + 'm';
+    return hh + 'h' + (mm ? (mm<10?'0'+mm:''+mm) + 'm' : '');
+  }
+  function hCn(h){
+    var t = Math.round((Number(h)||0) * 60);
+    if(t <= 0) return '0 小时';
+    var hh = Math.floor(t/60), mm = t%60;
+    if(!hh) return mm + ' 分钟';
+    return hh + ' 小时' + (mm ? ' ' + mm + ' 分' : '');
+  }
 
   function summary(){
     var st = {};
@@ -4090,19 +4140,19 @@ window.__gs = {
     }
     var lines = [];
     lines.push('【数据】今天是 ' + s.today + '，本月 ' + s.ym);
-    lines.push('本月合计：' + s.count + ' 笔，' + (Math.round(s.hours*10)/10) + ' 小时，收入 ' + money(s.income) +
+    lines.push('本月合计：' + s.count + ' 笔，' + hCn(s.hours) + '，收入 ' + money(s.income) +
       '；未结账 ' + s.unpaidN + ' 笔共 ' + money(s.unpaid));
     lines.push('按兼职：' + s.jobs.slice(0,8).map(function(j){
-      return j.n + '（' + j.v.c + '笔/' + (Math.round(j.v.h*10)/10) + 'h/' + money(j.v.amt) + '）';
+      return j.n + '（' + j.v.c + '笔/' + hText(j.v.h) + '/' + money(j.v.amt) + '）';
     }).join('；'));
     lines.push('按天收入前 5：' + s.days.slice(0,5).map(function(d){
       return fmtDate(d.d) + ' ' + money(d.v.amt) + '（' + d.v.c + '班）';
     }).join('；'));
     lines.push('快捷方式：' + (s.presets.length ? s.presets.map(function(p){
-      return p.n + '（时薪' + p.r + (p.h ? '/默认' + p.h + 'h' : '') + '）';
+      return p.n + '（时薪' + p.r + (p.h ? '/默认' + hText(p.h) : '') + '）';
     }).join('；') : '无'));
     lines.push('最近记录：' + s.recent.map(function(r){
-      return fmtDate(r.date) + ' ' + (r.name||'未命名') + ' ' + (r.hours||0) + 'h ' +
+      return fmtDate(r.date) + ' ' + (r.name||'未命名') + ' ' + hText(r.hours) + ' ' +
         money((Number(r.hours)||0)*(Number(r.rate)||0)) + (r.paid ? '（已结）' : '（未结）');
     }).join('；'));
     return lines.join('\n');
@@ -4115,6 +4165,7 @@ window.__gs = {
     '添加快捷方式：```json {"action":"add_preset","name":"星巴克","rate":22,"hours":4}```\n' +
     '修改快捷方式：```json {"action":"update_preset","name":"星巴克","rate":25,"hours":4}```\n' +
     '记一笔：```json {"action":"add_record","name":"星巴克","date":"2026-11-20","hours":4,"rate":22,"paid":false}```\n' +
+    '（hours 允许小数，精确到分钟：4 小时 20 分写 4.33，1 小时 45 分写 1.75）\n' +
     '删除记录：```json {"action":"delete_record","date":"2026-11-20","name":"星巴克"}```\n' +
     '结账/取消结账：```json {"action":"set_paid","paid":true,"date":"2026-11-20","name":"星巴克"}```\n' +
     '修改已有记录：```json {"action":"update_record","name":"星巴克","date":"2026-11-20","hours":7,"rate":25}```（hours/rate/date/newName/note/paid 都是可选，只写用户要改的；date+name 是定位条件）\n' +
@@ -4277,7 +4328,7 @@ window.__gs = {
     return list;
   }
   function recLine(r){
-    return fmtDate(r.date) + ' ' + (r.name||'未命名') + ' ' + (r.hours||0) + 'h×' + (r.rate||0) +
+    return fmtDate(r.date) + ' ' + (r.name||'未命名') + ' ' + hText(r.hours) + '×' + (r.rate||0) +
       '=' + money((Number(r.hours)||0)*(Number(r.rate)||0)) + (r.paid ? '(已结)' : '(未结)');
   }
   function describe(act){
@@ -4294,13 +4345,13 @@ window.__gs = {
         return x.name === name || x.name.indexOf(name) >= 0;
       });
       body = '将删除 <b>' + ps.length + '</b> 个快捷方式' + (ps.length ? '\n' + ps.slice(0,4).map(function(x){
-        return x.name + '（时薪 ¥' + x.rate + (x.hours ? '/默认' + x.hours + 'h' : '') + '）';
+        return x.name + '（时薪 ¥' + x.rate + (x.hours ? '/默认' + hText(x.hours) : '') + '）';
       }).join('\n') : '');
       list = ps.map(function(x){ return { preset:true, id:x.id }; });
     }else if(act.action === 'add_record'){
       var d = normDate(act.date) || ymdOf(new Date());
       body = fmtDate(d) + ' · <b>' + esc2(name||'未命名') + '</b>\n' +
-        (hours||0) + 'h × ¥' + rate + ' = <b>' + money(hours*rate) + '</b>' +
+        hText(hours) + ' × ¥' + rate + ' = <b>' + money(hours*rate) + '</b>' +
         (act.paid ? ' · 已结' : ' · 未结');
     }else if(act.action === 'set_color'){
       var c = String(act.color||'').toLowerCase();
@@ -4318,7 +4369,7 @@ window.__gs = {
       list = matchRecords(act);
       if(act.action === 'update_record'){
         var chg = [];
-        if(act.hours != null) chg.push('工时→<b>' + (Number(act.hours)||0) + 'h</b>');
+        if(act.hours != null) chg.push('工时→<b>' + hText(Number(act.hours)||0) + '</b>');
         if(act.rate != null) chg.push('时薪→<b>¥' + (Number(act.rate)||0) + '</b>');
         if(act.newName) chg.push('名称→<b>' + esc2(act.newName) + '</b>');
         if(act.date) chg.push('日期→<b>' + (normDate(act.date)||act.date) + '</b>');
@@ -4407,7 +4458,7 @@ window.__gs = {
         };
         st.records[rec.id] = rec;
         g.save(); afterChange();
-        return { ok:true, text:'已在 ' + fmtDate(d) + ' 记一笔「' + rec.name + '」' + rec.hours + 'h，' + money(rec.hours*rec.rate) };
+        return { ok:true, text:'已在 ' + fmtDate(d) + ' 记一笔「' + rec.name + '」' + hText(rec.hours) + '，' + money(rec.hours*rec.rate) };
       }
       if(act.action === 'delete_record'){
         var list = matchRecords(act);
@@ -4448,7 +4499,7 @@ window.__gs = {
         });
         g.save(); afterChange();
         var what = [];
-        if(act.hours != null) what.push('工时 ' + (Number(act.hours)||0) + 'h');
+        if(act.hours != null) what.push('工时 ' + hText(Number(act.hours)||0));
         if(act.rate != null) what.push('时薪 ¥' + (Number(act.rate)||0));
         if(nd) what.push('日期 ' + fmtDate(nd));
         if(act.newName) what.push('名称「' + act.newName + '」');
