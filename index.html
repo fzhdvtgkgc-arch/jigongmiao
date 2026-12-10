@@ -1116,7 +1116,7 @@ function initial(name){
 
 /* ================= 状态 ================= */
 const KEY='gongshi_v1';
-const APP_VERSION='1.3.9';
+const APP_VERSION='1.3.10';
 function emptyState(){
   return { version:1, records:{}, presets:[], settings:{currency:'¥', theme:'light', autoBackup:true, jobColors:{}} };
 }
@@ -3944,16 +3944,19 @@ window.__gs = {
   <div class="ai-cfg" id="aiCfg">
     <div class="row">
       <select id="aiProvider">
-        <option value="deepseek">DeepSeek</option>
+        <option value="local">本地智能（免费）</option>
         <option value="siliconflow">硅基流动</option>
+        <option value="deepseek">DeepSeek</option>
         <option value="moonshot">Kimi</option>
       </select>
       <input id="aiKey" type="password" placeholder="粘贴 API Key" autocomplete="off" spellcheck="false">
     </div>
-    <div class="tip">Key 只存在你自己手机里，不会上传。<a id="aiKeyHelp" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">去获取 →</a></div>
+    <div class="tip" id="aiKeyTip">Key 只存在你自己手机里，不会上传。<a id="aiKeyHelp" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">去获取 →</a></div>
+    <div class="tip" id="aiLocalTip" style="display:none">不用 Key、不联网，数据只在手机上。想要更机灵可切在线模型。</div>
   </div>
   <div class="ai-msgs" id="aiMsgs"></div>
   <div class="ai-sugs" id="aiSugs">
+    <button data-q="今天赚了多少？">今天赚了多少</button>
     <button data-q="这个月赚了多少？">本月赚了多少</button>
     <button data-q="哪天赚得最多？">哪天最赚</button>
     <button data-q="还有多少没结账？">待结账</button>
@@ -3968,6 +3971,7 @@ window.__gs = {
 <script>
 (function(){
   var PROV = {
+    local:{ name:'本地智能', local:true, help:'' },
     deepseek:{
       name:'DeepSeek', url:'https://api.deepseek.com/chat/completions', model:'deepseek-chat',
       help:'https://platform.deepseek.com/api_keys'
@@ -3982,7 +3986,7 @@ window.__gs = {
     }
   };
   var LS_KEY = 'gs_ai_cfg';
-  var cfg = { provider:'deepseek', keys:{} };
+  var cfg = { provider:'local', keys:{} };
   try{
     var saved = JSON.parse(localStorage.getItem(LS_KEY)||'{}');
     if(saved.provider && PROV[saved.provider]) cfg.provider = saved.provider;
@@ -4016,12 +4020,19 @@ window.__gs = {
     try{ localStorage.setItem(LS_KEY, JSON.stringify(cfg)); }catch(e){}
   }
   function syncCfgUI(){
+    var p = PROV[cfg.provider] || PROV.local;
+    var isLocal = !!p.local;
     sel.value = cfg.provider;
     keyEl.value = cfg.keys[cfg.provider] || '';
-    var p = PROV[cfg.provider];
-    hint.textContent = p.name + ' · ' + p.model;
-    help.href = p.help;
-    help.textContent = '去 ' + p.name + ' 获取 →';
+    keyEl.style.display = isLocal ? 'none' : '';
+    document.getElementById('aiKeyTip').style.display = isLocal ? 'none' : '';
+    document.getElementById('aiLocalTip').style.display = isLocal ? '' : 'none';
+    hint.textContent = isLocal ? '本地智能 · 免 Key · 不联网' : (p.name + ' · ' + p.model);
+    if(!isLocal){
+      help.href = p.help;
+      help.textContent = '去 ' + p.name + ' 获取 →';
+    }
+    input.placeholder = isLocal ? '说句话，比如「记一笔 咖啡店 4小时」' : '问点什么…';
   }
   sel.addEventListener('change', function(){
     cfg.provider = sel.value; saveCfg(); syncCfgUI();
@@ -4072,6 +4083,9 @@ window.__gs = {
     var t = s.count
       ? '你好，我是记账助手。\n看得到你本月 ' + s.count + ' 笔记录，收入 ' + money(s.income) + '，还有 ' + money(s.unpaid) + ' 没结账。想问什么直接说。'
       : '你好，我是记账助手。\n这个月还没有记录，先记一笔再来问我，我能帮你算收入、找最赚的一天。';
+    if(PROV[cfg.provider] && PROV[cfg.provider].local){
+      t += '\n（免费本地模式，不用 Key。直接说「记一笔 咖啡店 4小时20分 时薪22」试试）';
+    }
     bubble(t, 'bot');
   }
 
@@ -4176,6 +4190,315 @@ window.__gs = {
     'delete_record、update_record 和 set_paid 的 date/name 都是可选过滤条件，至少给一个，避免误伤（也可用 "month":"YYYY-MM" 按月过滤）；set_paid 时 paid=true 表示结账；' +
     '改颜色时若用户没说要什么颜色，先问一句再输出。\n\n';
 
+  /* ================= 本地智能（离线·免 Key） ================= */
+/* ================= 本地智能（离线·免 Key） ================= */
+var pendingAsk = null;
+
+function lNum(v){
+  v = String(v==null?'':v).trim();
+  if(/^\d+(\.\d+)?$/.test(v)) return Number(v);
+  var dg = {'零':0,'〇':0,'一':1,'壹':1,'两':2,'二':2,'贰':2,'三':3,'叁':3,'四':4,'肆':4,'五':5,'伍':5,'六':6,'陆':6,'七':7,'柒':7,'八':8,'捌':8,'九':9,'玖':9};
+  if(v === '十' || v === '拾') return 10;
+  var i, ch, cur = 0, tot = 0, seen = false;
+  for(i = 0; i < v.length; i++){
+    ch = v.charAt(i);
+    if(ch === '十' || ch === '拾'){
+      cur = cur ? cur * 10 : 10; tot += cur; cur = 0; seen = true;
+    }else if(ch === '点'){
+      var r = v.slice(i+1), d0 = dg[r.charAt(0)];
+      return seen ? (tot + cur + (d0||0)/10) : NaN;
+    }else if(dg[ch] != null){
+      cur = dg[ch]; seen = true;
+    }else return NaN;
+  }
+  return seen ? tot + cur : NaN;
+}
+
+function lDur(s){
+  s = String(s||'');
+  var hh = 0, mm = 0, hit = false, m;
+  m = s.match(/(\d+(?:\.\d+)?|[一二两三四五六七八九十]+)\s*个\s*半\s*(?:小时|钟头|钟点)/);
+  if(m){ hh = lNum(m[1]) + 0.5; hit = true; }
+  if(!hit && /半\s*(?:个)?\s*(?:小时|钟头)/.test(s)){ hh = 0.5; hit = true; }
+  if(!hit){
+    m = s.match(/(\d+(?:\.\d+)?|[一二两三四五六七八九十]+)\s*个?\s*(?:小时|钟头|钟点|hrs?|h(?![a-z]))/i);
+    if(m && !isNaN(lNum(m[1]))){ hh = lNum(m[1]); hit = true; }
+  }
+  m = s.match(/(\d+(?:\.\d+)?|[一二两三四五六七八九十]+)\s*个?\s*(?:分钟|分(?![钟别开])|min|m(?![a-z]))/i);
+  if(m && !isNaN(lNum(m[1]))){ mm = lNum(m[1]); hit = true; }
+  if(!hit) return null;
+  var v = Math.round((hh + mm/60) * 60) / 60;
+  return v > 0 ? v : null;
+}
+
+function lRate(s){
+  s = String(s||''); var m;
+  m = s.match(/(?:时薪|单价|小时工资|工资|每小时|一个小时|一小时)\s*(?:是|为|按|:|：)?\s*[¥￥]?\s*(\d+(?:\.\d+)?|[一二两三四五六七八九十]+)/);
+  if(m && !isNaN(lNum(m[1]))) return lNum(m[1]);
+  m = s.match(/(\d+(?:\.\d+)?|[一二两三四五六七八九十]+)\s*(?:元|块)?\s*(?:\/|每)\s*(?:个)?\s*(?:小时|钟头|h)/i);
+  if(m && !isNaN(lNum(m[1]))) return lNum(m[1]);
+  m = s.match(/(\d+(?:\.\d+)?)\s*(?:元|块)?\s*(?:一|每)\s*(?:个)?\s*(?:小时|钟头)/);
+  if(m && Number(m[1]) > 0) return Number(m[1]);
+  return null;
+}
+
+function lDate(s, normDate){
+  s = String(s||''); var now = new Date(), d, m;
+  if(/大前天/.test(s)) d = -3;
+  else if(/前天/.test(s)) d = -2;
+  else if(/昨天|昨日|昨晚/.test(s)) d = -1;
+  else if(/明天|明日/.test(s)) d = 1;
+  else if(/今天|今日|今晚/.test(s)) d = 0;
+  if(d != null){ now.setDate(now.getDate()+d); return ymdOf(now); }
+  m = s.match(/(上|这|本|下)?\s*(?:周|星期|礼拜)\s*([一二三四五六日天1-7])/);
+  if(m){
+    var map = {'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'日':7,'天':7,'1':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7};
+    var want = map[m[2]], cur = now.getDay() || 7, diff = want - cur;
+    if(m[1] === '上') diff -= 7;
+    else if(m[1] === '下') diff += 7;
+    else if(m[1] === '这' || m[1] === '本') { if(diff > 0) diff -= 7; }
+    else if(diff > 0) diff -= 7;
+    now.setDate(now.getDate() + diff);
+    return ymdOf(now);
+  }
+  return normDate ? normDate(s) : null;
+}
+
+function lName(s, known){
+  var hit = null;
+  (known||[]).forEach(function(k){
+    if(k && k.length >= 2 && s.indexOf(k) >= 0 && (!hit || k.length > hit.length)) hit = k;
+  });
+  if(hit) return hit;
+  var x = String(s)
+    .replace(/帮我|给我|麻烦|记一笔|记一下|记一下账|记个|记上|加一笔|加一下|添加一笔|添加|新增|记帐|记账|上班|上了|去了|干了|做了|打工/g, ' ')
+    .replace(/把|这个月|本月|这月|上个月|上月|全部|所有|都|这些|那些|那笔|这笔|一并|一起|一下|已经|结账/g, ' ')
+    .replace(/[一二两三四五六七八九十\d.]+\s*个?\s*半?\s*个?\s*(?:小时|钟头|钟点|分钟|分|元|块|h|m)\S*/gi, ' ')
+    .replace(/时薪|单价|每小时|一个小时|一小时|小时工资|工资|今天|昨天|前天|大前天|明天|上午|下午|晚上|早上|中午|加班|已经|结账|结了|未结|没结|[¥￥:：/、，,。.？?！!\s]/g, ' ');
+  var parts = x.split(/\s+/).filter(function(w){ return /[\u4e00-\u9fa5A-Za-z]{2,}/.test(w); });
+  return parts.length ? parts[0] : '';
+}
+
+function lSum(list){
+  var o = { count:list.length, hours:0, income:0, unpaid:0, unpaidN:0, byJob:{}, byDay:{} };
+  list.forEach(function(r){
+    var h = Number(r.hours)||0, rt = Number(r.rate)||0, amt = h*rt, n = r.name||'未命名';
+    o.hours += h; o.income += amt;
+    if(!r.paid){ o.unpaid += amt; o.unpaidN++; }
+    o.byJob[n] = o.byJob[n] || { h:0, amt:0, c:0 };
+    o.byJob[n].h += h; o.byJob[n].amt += amt; o.byJob[n].c++;
+    o.byDay[r.date] = o.byDay[r.date] || { amt:0, c:0, h:0 };
+    o.byDay[r.date].amt += amt; o.byDay[r.date].c++; o.byDay[r.date].h += h;
+  });
+  return o;
+}
+
+var LCOLOR = [
+  ['红', '#EF4444'], ['橙', '#F97316'], ['橘', '#F97316'], ['黄', '#EAB308'],
+  ['绿', '#22C55E'], ['青', '#06B6D4'], ['蓝', '#3B82F6'], ['紫', '#8B5CF6'],
+  ['粉', '#EC4899'], ['灰', '#6B7280'], ['黑', '#334155'], ['棕', '#8B5A2B']
+];
+
+function localThink(q, ctx){
+  var s = String(q||'').trim();
+  var all = Object.keys(ctx.records||{}).map(function(k){ return ctx.records[k]; }).filter(Boolean);
+  var presets = (ctx.presets||[]).slice();
+  var known = [];
+  all.forEach(function(r){ if(r.name) known.push(r.name); });
+  presets.forEach(function(p){ if(p.name) known.push(p.name); });
+  known = known.filter(function(v,i,a){ return a.indexOf(v) === i; })
+               .sort(function(a,b){ return b.length - a.length; });
+  var now = new Date(), today = ymdOf(now);
+  var nm = lName(s, known), dt = lDate(s, normDate), rt = lRate(s);
+  var sDur = s.replace(/(\d+(?:\.\d+)?)\s*(?:元|块)?\s*(?:一|每)\s*(?:个)?\s*(?:小时|钟头)/g, ' ');
+  var hr = lDur(sDur);
+  var saidDate = /今天|今日|昨天|昨日|前天|大前天|明天|周|星期|礼拜|\d+月\d+/.test(s);
+
+  /* ---- 追问补全（上一轮问了时薪/时长） ---- */
+  if(pendingAsk){
+    var short = s.length <= 14;
+    if(/^(算了|不用了|取消|不记了)/.test(s)){ pendingAsk = null; return { text:'好，不记了。' }; }
+    var bare = s.replace(/[^\d.]/g, '');
+    if(short && pendingAsk.need === 'rate' && (rt != null || /^\d+(\.\d+)?$/.test(bare))){
+      var pa1 = pendingAsk.act;
+      pa1.rate = rt != null ? rt : Number(bare);
+      pendingAsk = null;
+      return { text:'记上了。', act: pa1 };
+    }
+    if(short && pendingAsk.need === 'hours' && hr != null){
+      var pa2 = pendingAsk.act;
+      pa2.hours = hr;
+      pendingAsk = null;
+      return { text:'记上了。', act: pa2 };
+    }
+  }
+
+  /* ---- 1. 改颜色 ---- */
+  var hasColorWord = false;
+  for(var ci = 0; ci < LCOLOR.length; ci++){ if(s.indexOf(LCOLOR[ci][0]) >= 0) hasColorWord = true; }
+  if((/颜色|色值|配色/.test(s) || hasColorWord) && /改|换|设|变|弄成/.test(s)){
+    var cc = null;
+    for(var i = 0; i < LCOLOR.length; i++){ if(s.indexOf(LCOLOR[i][0]) >= 0){ cc = LCOLOR[i][1]; break; } }
+    var mhex = s.match(/#([0-9a-f]{6})/i);
+    if(mhex) cc = '#' + mhex[1].toUpperCase();
+    if(!cc) return { text:'想换成什么颜色？说「蓝色」「绿色」或者给个 #3B82F6 都行。' };
+    if(!nm) return { text:'要给哪个兼职改颜色？连名字一起说，比如「把星巴克改成蓝色」。' };
+    return { text:'把「' + nm + '」的颜色换成这个。', act:{ action:'set_color', name:nm, color:cc } };
+  }
+
+  /* ---- 2. 批量改名 ---- */
+  var mr = s.match(/把\s*(.+?)\s*(?:统一)?\s*(?:改叫|改成叫|更名为|改名为|统一改叫|统一改成|改成)\s*(.+?)\s*(?:吧|呗|了)?$/);
+  var tgtColor = false;
+  if(mr && mr[2]){ for(var cj = 0; cj < LCOLOR.length; cj++){ if(mr[2].indexOf(LCOLOR[cj][0]) >= 0) tgtColor = true; } }
+  if(mr && mr[1] && mr[2] && mr[1] !== mr[2] && !tgtColor && !/时薪|工资|小时|分钟|元|块|结账|颜色/.test(mr[2])){
+    return { text:'把叫「' + mr[1] + '」的都改叫「' + mr[2] + '」。', act:{ action:'rename_job', from:mr[1].trim(), to:mr[2].trim() } };
+  }
+
+  /* ---- 3. 结账 ---- */
+  var payOp = /(结掉|结了|结一下|结算掉|都结|全部结|全结|帮我结|结账吧|取消结账|取消已结|改成已结|改成未结|标记.{0,4}(?:已结|未结))/.test(s)
+           || (/结账/.test(s) && /(把|都|全部|帮|一下)/.test(s) && !/多少|几笔|哪些|还有|哪几/.test(s));
+  if(payOp){
+    var off = /取消|撤销|未结/.test(s) && !/改成已结/.test(s);
+    var act = { action:'set_paid', paid: !off };
+    if(/上个月|上月|前一个?月/.test(s)){
+      var pv = new Date(now.getFullYear(), now.getMonth()-1, 1);
+      act.month = pv.getFullYear() + '-' + String(pv.getMonth()+1).padStart(2,'0');
+    }else if(/这个月|本月|这月/.test(s)){
+      act.month = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+    }else if(saidDate && dt){
+      act.date = dt;
+    }
+    if(nm) act.name = nm;
+    return { text: off ? '把这些记录改回未结。' : '把这几笔标记为已结。', act:act };
+  }
+
+  /* ---- 4. 删快捷方式 ---- */
+  if(/删|去掉|移除|不要/.test(s) && /快捷|常用|模板/.test(s)){
+    if(!nm) return { text:'删哪个快捷方式？说个名字。' };
+    return { text:'删掉快捷方式「' + nm + '」。', act:{ action:'delete_preset', name:nm } };
+  }
+
+  /* ---- 5. 删记录 ---- */
+  if(/(删|去掉|移除|删掉)/.test(s) && !/快捷|常用/.test(s)){
+    if(!nm && !saidDate) return { text:'删哪一条？带上日期或名字，比如「把昨天星巴克那笔删了」。' };
+    var da = {};
+    if(dt) da.date = dt;
+    if(nm) da.name = nm;
+    if(!dt && !nm) return { text:'删哪一条？带上日期或名字。' };
+    return { text:'删掉匹配的记录。', act: Object.assign({ action:'delete_record' }, da) };
+  }
+
+  /* ---- 6. 快捷方式增改 ---- */
+  if(/快捷|常用|模板/.test(s) && (/(加|新增|添加|建|设|存为)/.test(s) || /(改|修改)/.test(s))){
+    if(!nm) return { text:'这个快捷方式叫什么名字？' };
+    var isEdit = /改成|改为|修改|改一下|调整/.test(s);
+    var a2 = { action: isEdit ? 'update_preset' : 'add_preset', name:nm };
+    if(rt != null) a2.rate = rt;
+    if(hr != null) a2.hours = hr;
+    if(a2.rate == null) return { text:'「' + nm + '」的时薪是多少？说个数字，比如 22。' };
+    return { text:(isEdit ? '更新' : '添加') + '快捷方式「' + nm + '」。', act:a2 };
+  }
+
+  /* ---- 7. 记一笔 ---- */
+  var addVerb = /(记一笔|记一下|记个|记上|加一笔|加一下|帮我记|记帐|记账|上了|干了|做了|班)/.test(s);
+  if(addVerb || (hr != null && !/赚|收入|多少|统计|合计/.test(s))){
+    if(!nm){
+      if(hr == null) return { text:'记哪一份工？说个名字和时长，比如「记一笔 咖啡店 4小时20分」。' };
+      return { text:'给哪份工记？说个名字，比如「记一笔 咖啡店 4小时20分」。' };
+    }
+    var p0 = presets.filter(function(p){ return p.name === nm; })[0];
+    var useRt = rt != null ? rt : (p0 ? Number(p0.rate)||0 : null);
+    var useHr = hr != null ? hr : (p0 ? Number(p0.hours)||0 : null);
+    var act2 = { action:'add_record', name:nm, date: dt || today, paid: /已结|结过了|结完|付了/.test(s) };
+    if(useHr == null || useHr <= 0){
+      pendingAsk = { need:'hours', act: act2 };
+      return { text:'「' + nm + '」这一班做了多久？说个「4小时20分」就行。' };
+    }
+    act2.hours = useHr;
+    if(useRt == null){
+      pendingAsk = { need:'rate', act: act2 };
+      return { text:'「' + nm + '」的时薪是多少？说个数字，比如 22。' };
+    }
+    act2.rate = useRt;
+    return { text:'记这一笔。', act: act2 };
+  }
+
+  /* ---- 8. 查询 ---- */
+  var askLike = /多少|几笔|几天|哪|统计|合计|汇总|赚|收入|工资|工时|结账|没结|未结|划算|最多|最高|一共|总共|怎么样/.test(s);
+  if(askLike){
+    var range = null, label = '';
+    var ymNow = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+    if(/上个月|上月|前一个?月/.test(s)){
+      var pv2 = new Date(now.getFullYear(), now.getMonth()-1, 1);
+      range = pv2.getFullYear() + '-' + String(pv2.getMonth()+1).padStart(2,'0');
+      label = (pv2.getMonth()+1) + '月';
+    }else if(/这个月|本月|这月/.test(s)){
+      range = ymNow; label = (now.getMonth()+1) + '月';
+    }
+    var daySet = null;
+    var wl = /上周|上个星期|上礼拜/.test(s);
+    var wb = /本周|这周|这个星期|这一周/.test(s);
+    if(!range && (wb || wl)){
+      var dow = now.getDay() || 7;
+      var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (dow - 1));
+      if(wl) mon.setDate(mon.getDate() - 7);
+      var sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+      daySet = { from: ymdOf(mon), to: ymdOf(sun) };
+      label = wl ? '上周' : '本周';
+    }else if(!range && dt){
+      daySet = { from: dt, to: dt };
+      label = (Number(dt.slice(5,7))) + '月' + Number(dt.slice(8,10)) + '日';
+    }
+    var pool = all;
+    if(range) pool = all.filter(function(r){ return String(r.date||'').slice(0,7) === range; });
+    else if(daySet){
+      pool = all.filter(function(r){ return r.date >= daySet.from && r.date <= daySet.to; });
+      if(daySet.from !== daySet.to) label = (Number(daySet.from.slice(5,7))) + '月' + Number(daySet.from.slice(8,10)) + '日 起这一周';
+    }else{
+      if(!/全部|所有|一共|总共|历史|累计/.test(s)){ range = ymNow; label = (now.getMonth()+1) + '月'; pool = all.filter(function(r){ return String(r.date||'').slice(0,7) === ymNow; }); }
+      else label = '全部';
+    }
+    var o = lSum(pool);
+    if(!o.count) return { text: label + '还没有记录。' };
+
+    if(/没结|未结|待结|还欠|欠着/.test(s) && !/结掉|结了|都结/.test(s)){
+      if(!o.unpaidN) return { text: label + '的 ' + o.count + ' 笔都结清了，没有欠着的。' };
+      var un = pool.filter(function(r){ return !r.paid; })
+        .sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); });
+      return { text: label + '还有 ' + o.unpaidN + ' 笔没结，共 ' + money(o.unpaid) + '：\n' +
+        un.slice(0,4).map(function(r){
+          return '· ' + fmtDate(r.date) + ' ' + (r.name||'未命名') + ' ' + money((Number(r.hours)||0)*(Number(r.rate)||0));
+        }).join('\n') + (o.unpaidN > 4 ? '\n…还有 ' + (o.unpaidN-4) + ' 笔' : '') };
+    }
+    if(/哪.*(赚|挣|多)|最.*(赚|多)|最高/.test(s)){
+      var dk = Object.keys(o.byDay).sort(function(a,b){ return o.byDay[b].amt - o.byDay[a].amt; });
+      var top = dk[0];
+      return { text: label + '赚得最多的是 ' + fmtDate(top) + '，' + money(o.byDay[top].amt) +
+        '（' + o.byDay[top].c + ' 笔，' + hText(o.byDay[top].h) + '）。' };
+    }
+    if(/划算|时薪最高|哪个好|单价/.test(s)){
+      var jk = Object.keys(o.byJob).sort(function(a,b){
+        return (o.byJob[b].amt/o.byJob[b].h) - (o.byJob[a].amt/o.byJob[a].h);
+      });
+      var best = jk[0], bj = o.byJob[best];
+      return { text: label + '时薪最高的是「' + best + '」，平均 ¥' + Math.round(bj.amt/bj.h) + '/小时，' +
+        bj.c + ' 笔共 ' + hText(bj.h) + '，赚 ' + money(bj.amt) + '。' };
+    }
+    if(/工时|小时|多久/.test(s)){
+      return { text: label + '一共 ' + o.count + ' 笔，累计 ' + hText(o.hours) + '，收入 ' + money(o.income) + '。' };
+    }
+    if(/几笔|多少笔|几次|几天/.test(s)){
+      return { text: label + '一共 ' + o.count + ' 笔，覆盖 ' + Object.keys(o.byDay).length + ' 天，累计 ' + hText(o.hours) + '。' };
+    }
+    return { text: label + '一共 ' + o.count + ' 笔，' + hText(o.hours) + '，收入 ' + money(o.income) + '；' +
+      (o.unpaidN ? '还有 ' + o.unpaidN + ' 笔共 ' + money(o.unpaid) + ' 没结。' : '都结清了。') };
+  }
+
+  /* ---- 9. 兜底 ---- */
+  return { text:'这句我还没学会。\n现在能听懂这些：\n· 记一笔 星巴克 4小时20分 时薪22\n· 这个月赚了多少 / 昨天赚了多少 / 还有多少没结账\n· 把昨天星巴克那笔删了\n· 加个快捷方式 家教 时薪50\n· 把星巴克改成蓝色' };
+}
+
+
   function pushHistory(role, content){
     history.push({ role:role, content:content });
     if(history.length > 12) history = history.slice(-12);
@@ -4187,6 +4510,27 @@ window.__gs = {
     var key = (cfg.keys[cfg.provider] || '').trim();
     bubble(text, 'me');
     input.value = '';
+
+    /* 本地智能：不联网，直接算 */
+    if(PROV[cfg.provider] && PROV[cfg.provider].local){
+      var g0 = core();
+      var r0 = { text:'', act:null };
+      try{
+        r0 = localThink(text, {
+          records: g0 ? g0.state.records : {},
+          presets: g0 ? (g0.state.presets || []) : []
+        });
+      }catch(err){
+        r0 = { text:'这句没解析出来，换个说法试试。' };
+      }
+      if(r0.text) bubble(r0.text, 'bot');
+      if(r0.act) actionCard(r0.act);
+      pushHistory('user', text);
+      pushHistory('assistant', r0.text || '');
+      msgs.scrollTop = msgs.scrollHeight;
+      return;
+    }
+
     if(!key){
       bubble('先在上面填一下 ' + PROV[cfg.provider].name + ' 的 API Key，填一次就会记住。', 'err');
       document.getElementById('aiCfg').scrollIntoView({ block:'nearest' });
