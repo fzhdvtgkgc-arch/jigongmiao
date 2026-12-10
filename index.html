@@ -1116,7 +1116,7 @@ function initial(name){
 
 /* ================= 状态 ================= */
 const KEY='gongshi_v1';
-const APP_VERSION='1.3.10';
+const APP_VERSION='1.3.11';
 function emptyState(){
   return { version:1, records:{}, presets:[], settings:{currency:'¥', theme:'light', autoBackup:true, jobColors:{}} };
 }
@@ -4271,8 +4271,8 @@ function lName(s, known){
   });
   if(hit) return hit;
   var x = String(s)
-    .replace(/帮我|给我|麻烦|记一笔|记一下|记一下账|记个|记上|加一笔|加一下|添加一笔|添加|新增|记帐|记账|上班|上了|去了|干了|做了|打工/g, ' ')
-    .replace(/把|这个月|本月|这月|上个月|上月|全部|所有|都|这些|那些|那笔|这笔|一并|一起|一下|已经|结账/g, ' ')
+    .replace(/帮我|给我|麻烦|记一笔|记一下|记一下账|记个|记上|加一笔|加一下|添加一笔|添加|新增|加个|新建|建个|设个|记帐|记账|上班|上了|去了|干了|做了|打工/g, ' ')
+    .replace(/把|这个月|本月|这月|上个月|上月|全部|所有|都|这些|那些|那笔|这笔|一并|一起|一下|已经|结账|快捷方式|快捷|模板|常用/g, ' ')
     .replace(/[一二两三四五六七八九十\d.]+\s*个?\s*半?\s*个?\s*(?:小时|钟头|钟点|分钟|分|元|块|h|m)\S*/gi, ' ')
     .replace(/时薪|单价|每小时|一个小时|一小时|小时工资|工资|今天|昨天|前天|大前天|明天|上午|下午|晚上|早上|中午|加班|已经|结账|结了|未结|没结|[¥￥:：/、，,。.？?！!\s]/g, ' ');
   var parts = x.split(/\s+/).filter(function(w){ return /[\u4e00-\u9fa5A-Za-z]{2,}/.test(w); });
@@ -4389,7 +4389,7 @@ function localThink(q, ctx){
   }
 
   /* ---- 6. 快捷方式增改 ---- */
-  if(/快捷|常用|模板/.test(s) && (/(加|新增|添加|建|设|存为)/.test(s) || /(改|修改)/.test(s))){
+  if(/快捷|常用|模板/.test(s) && (/(加|新增|添加|建|设|存为)/.test(s) || /(改|修改)/.test(s) || rt != null)){
     if(!nm) return { text:'这个快捷方式叫什么名字？' };
     var isEdit = /改成|改为|修改|改一下|调整/.test(s);
     var a2 = { action: isEdit ? 'update_preset' : 'add_preset', name:nm };
