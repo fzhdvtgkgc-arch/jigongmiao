@@ -300,6 +300,7 @@ input::placeholder{color:var(--text-3)}
 .dc-lead{fill:none;stroke:var(--text-3);stroke-opacity:.4;stroke-width:1.15;stroke-linejoin:round;stroke-linecap:round}
 .dc-nm{font-size:11.5px;font-weight:700;fill:var(--text-2)}
 .dc-amt{font-size:12.5px;font-weight:800;fill:var(--text);letter-spacing:-.2px}
+.dc-meta{font-size:9.5px;font-weight:700;fill:var(--text-3);letter-spacing:.1px}
 .dc-val{font-size:16.5px;font-weight:800;fill:var(--text);letter-spacing:-.5px}
 .dc-sub{font-size:8.5px;font-weight:700;fill:var(--text-3);letter-spacing:.5px}
 .dist-bars{margin-top:16px;display:flex;flex-direction:column;gap:14px}
@@ -307,7 +308,9 @@ input::placeholder{color:var(--text-3)}
 .db-nm{display:flex;align-items:baseline;gap:7px;min-width:0;flex:1}
 .db-nm .n{font-size:13.5px;font-weight:800;color:var(--text);letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .db-nm .a{font-size:13.5px;font-weight:800;color:var(--text);letter-spacing:-.3px;flex:0 0 auto;white-space:nowrap}
-.db-pc{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--text-3);font-variant-numeric:tabular-nums}
+.db-pc{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px;font-weight:700;color:var(--text-3);font-variant-numeric:tabular-nums}
+.db-pc b{font-weight:800;color:var(--text-2);font-size:12px}
+.db-hm{font-size:10.5px;font-weight:700;color:var(--text-3);letter-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 .db-track{height:13px;border-radius:99px;background:var(--card-2);overflow:hidden}
 .db-fill{height:100%;border-radius:99px;animation:dbGrow .6s cubic-bezier(.3,1,.4,1) both}
 @keyframes dbGrow{from{width:0}}
@@ -339,6 +342,7 @@ input::placeholder{color:var(--text-3)}
 .legend-item .lname{font-size:11.5px;color:var(--text-2);font-weight:600;flex:1;white-space:nowrap}
 .legend-item .lpc{font-size:11.5px;font-weight:800;color:var(--text-2);font-variant-numeric:tabular-nums}
 .legend-item .lval{font-size:14px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums;display:block;line-height:1.3}
+.legend-item .lsub{font-size:10px;font-weight:700;color:var(--text-3);display:block;line-height:1.4;font-variant-numeric:tabular-nums}
 .lwrap{min-width:0;flex:1}
 
 /* 记录列表 */
@@ -518,6 +522,7 @@ body.has-update .hero-top{padding-top:2px}
 .trend-bar{width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:var(--trend-idle);position:relative;transition:height .55s cubic-bezier(.3,1,.5,1);min-height:4px}
 .trend-bar.on{background:linear-gradient(180deg,var(--primary-2),var(--primary))}
 .trend-col .lb{font-size:10px;color:var(--text-3);font-weight:700}
+.trend-col .lh{font-size:8.5px;color:var(--text-3);font-weight:600;opacity:.9;font-variant-numeric:tabular-nums;margin-top:-3px;letter-spacing:-.1px}
 .trend-col .vv{font-size:9.5px;color:var(--text-3);font-weight:700;font-variant-numeric:tabular-nums}
 
 /* 快捷管理 */
@@ -654,7 +659,8 @@ body.has-update .hero-top{padding-top:2px}
 .sb-top .nm{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;min-width:0}
 .sb-top .nm i{width:7px;height:7px;border-radius:2.5px;flex:0 0 auto}
 .sb-top .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sb-top .amt{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px;flex:0 0 auto}
+.sb-top .amt{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px;flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.sb-top .amt .hm{font-size:10.5px;font-weight:700;color:var(--text-3);letter-spacing:0;font-variant-numeric:tabular-nums}
 .sb-track{height:13px;border-radius:7px;background:var(--card-2);overflow:hidden}
 .sb-fill{display:flex;height:100%;border-radius:7px;overflow:hidden;
   transition:width .55s cubic-bezier(.3,1,.5,1)}
@@ -1116,7 +1122,7 @@ function initial(name){
 
 /* ================= 状态 ================= */
 const KEY='gongshi_v1';
-const APP_VERSION='1.3.14';
+const APP_VERSION='1.3.15';
 function emptyState(){
   return { version:1, records:{}, presets:[], settings:{currency:'¥', theme:'light', autoBackup:true, jobColors:{}} };
 }
@@ -1322,7 +1328,7 @@ function wrapLabel(name, maxW, fs){
 function distChart(items, total, centerVal, centerSub){
   const W = 360, H = 252, cx = 180, cy = 118, R = 58, SW = 22;
   const C = 2*Math.PI*R;
-  const FS = 11.5, LH = 13.2, AH = 15;
+  const FS = 11.5, LH = 13.2, AH = 15, MH = 11.6;
   let arcs = '';
   const labels = [];
   const maxLabel = items.length <= 6 ? items.length : 5;
@@ -1374,7 +1380,7 @@ function distChart(items, total, centerVal, centerSub){
         const lines = wrapLabel(o.name, 84, FS);
         labels.push({
           mid: mid, dir: Math.cos(rad) >= 0 ? 1 : -1, o: o, lines: lines,
-          h: lines.length*LH + 3 + AH,
+          h: lines.length*LH + 3 + AH + MH,
           y: cy + Math.sin(rad)*(R+SW/2+13)
         });
       }
@@ -1412,7 +1418,10 @@ function distChart(items, total, centerVal, centerSub){
     l.lines.forEach(function(s,idx){
       tsp += '<tspan x="'+tx0+'" y="'+(base0 + idx*LH).toFixed(1)+'" class="dc-nm">'+esc(s)+'</tspan>';
     });
-    tsp += '<tspan x="'+tx0+'" y="'+(base0 + l.lines.length*LH + 3).toFixed(1)+'" class="dc-amt">'+esc(money(l.o.amount))+'</tspan>';
+    const amtY = base0 + l.lines.length*LH + 3;
+    tsp += '<tspan x="'+tx0+'" y="'+amtY.toFixed(1)+'" class="dc-amt">'+esc(money(l.o.amount))+'</tspan>';
+    const meta = (l.o.count ? l.o.count+' 笔 · ' : '') + hoursText(l.o.hours);
+    tsp += '<tspan x="'+tx0+'" y="'+(amtY + MH).toFixed(1)+'" class="dc-meta">'+esc(meta)+'</tspan>';
     leads += '<text text-anchor="'+(dir > 0 ? 'start' : 'end')+'">'+tsp+'</text>';
   });
 
@@ -2088,6 +2097,8 @@ function renderStats(){
   const list = monthRecords(y,m);
   const sum = summarize(list);
   const avgRate = sum.hours>0 ? sum.amount/sum.hours : 0;
+  let hPaid = 0, hUnpaid = 0;
+  list.forEach(r=>{ const h = Number(r.hours)||0; if(r.paid) hPaid += h; else hUnpaid += h; });
 
   $('#statGrid').innerHTML =
     '<div class="stat-box"><div class="k">本月收入</div><div class="v">'+esc(money(sum.amount))+'</div></div>'+
@@ -2097,16 +2108,18 @@ function renderStats(){
     '<div class="stat-box"><div class="k">平均时薪</div><div class="v">'+esc(money(avgRate))+'</div></div>'+
     '<div class="stat-box"><div class="k">出勤天数</div><div class="v">'+Object.keys(list.reduce((a,r)=>{a[r.date]=1;return a;},{})).length+'<small>天</small></div></div>';
 
-  $('#statDonut').innerHTML = donutSVG(sum.paid, sum.unpaid, 132, sym()+compact(sum.amount), '本月合计');
+  $('#statDonut').innerHTML = donutSVG(sum.paid, sum.unpaid, 132, sym()+compact(sum.amount), '共 '+hoursText(sum.hours));
 
   const pPc = sum.amount>0 ? Math.round(sum.paid/sum.amount*100) : 0;
   const uPc = sum.amount>0 ? 100-pPc : 0;
   $('#statLegend').innerHTML =
     '<div class="legend-item"><span class="dot" style="background:var(--paid)"></span>'+
-      '<span class="lwrap"><span class="lname">已结账</span><span class="lval" style="color:var(--paid)">'+esc(money(sum.paid))+'</span></span>'+
+      '<span class="lwrap"><span class="lname">已结账</span><span class="lval" style="color:var(--paid)">'+esc(money(sum.paid))+'</span>'+
+      '<span class="lsub">'+esc(hoursText(hPaid))+' 工时</span></span>'+
       '<span class="lpc">'+pPc+'%</span></div>'+
     '<div class="legend-item"><span class="dot" style="background:var(--unpaid)"></span>'+
-      '<span class="lwrap"><span class="lname">未结账</span><span class="lval" style="color:var(--unpaid)">'+esc(money(sum.unpaid))+'</span></span>'+
+      '<span class="lwrap"><span class="lname">未结账</span><span class="lval" style="color:var(--unpaid)">'+esc(money(sum.unpaid))+'</span>'+
+      '<span class="lsub">'+esc(hoursText(hUnpaid))+' 工时</span></span>'+
       '<span class="lpc">'+uPc+'%</span></div>'+
     '<div style="font-size:11px;color:var(--text-3);font-weight:600;line-height:1.5">'+
       (sum.amount>0 ? '还有 '+uPc+'% 的钱没到手，记得去要。' : '本月还没有记录。')+'</div>';
@@ -2115,9 +2128,10 @@ function renderStats(){
   const byCat = {};
   list.forEach(r=>{
     const k = r.name||'未命名';
-    const o = byCat[k] || (byCat[k]={name:k, amount:0, paid:0, unpaid:0});
+    const o = byCat[k] || (byCat[k]={name:k, amount:0, paid:0, unpaid:0, hours:0});
     const a = recAmount(r);
     o.amount += a;
+    o.hours += Number(r.hours)||0;
     if(r.paid) o.paid += a; else o.unpaid += a;
   });
   const cats = Object.values(byCat).sort((a,b)=>b.amount-a.amount);
@@ -2129,7 +2143,7 @@ function renderStats(){
     return '<div class="sb-item" style="animation-delay:'+Math.min(idx*45,220)+'ms">'+
       '<div class="sb-top">'+
         '<div class="nm"><i style="background:'+colorOf(o.name)+'"></i><span>'+esc(o.name)+'</span></div>'+
-        '<div class="amt">'+esc(money(o.amount))+'</div>'+
+        '<div class="amt">'+esc(money(o.amount))+'<span class="hm">'+esc(hoursText(o.hours))+'</span></div>'+
       '</div>'+
       '<div class="sb-track">'+
         '<div class="sb-fill" style="width:'+(cmax>0?Math.max(4, o.amount/cmax*100):0)+'%">'+
@@ -2157,6 +2171,7 @@ function renderStats(){
   });
   const sorted = Object.values(byDist).sort((a,b)=>b.amount-a.amount);
   const distSum = sorted.reduce((a,b)=>a+b.amount,0);
+  const distHours = sorted.reduce((a,b)=>a+b.hours,0);
   const usedList = []; let distItems;
   if(sorted.length===0){
     distItems = [];
@@ -2175,7 +2190,7 @@ function renderStats(){
       distItems.push({name:'其他 ('+(sorted.length-7)+'项)', amount:rest.amount, hours:rest.hours, count:rest.count, color:'#9aa1ac'});
     }
   }
-  $('#distDonut').innerHTML = distChart(distItems, distSum, distSum>0 ? sym()+compact(distSum) : sym()+'0', '本月合计');
+  $('#distDonut').innerHTML = distChart(distItems, distSum, distSum>0 ? sym()+compact(distSum) : sym()+'0', '共 '+hoursText(distHours));
   $('#distBars').innerHTML = distSum>0 ? distItems.map(function(o,idx){
     const p = o.amount/distSum*100;
     const pv = Math.round(p*100)/100;
@@ -2185,7 +2200,7 @@ function renderStats(){
     return '<div class="db-item">'+
       '<div class="db-head">'+
         '<div class="db-nm"><span class="n">'+esc(o.name)+'</span><span class="a">'+esc(money(o.amount))+'</span></div>'+
-        '<div class="db-pc">'+pcTxt+'</div>'+
+        '<div class="db-pc"><b>'+pcTxt+'</b><span class="db-hm">'+esc(hoursText(o.hours))+'</span></div>'+
       '</div>'+
       '<div class="db-track"><div class="db-fill" style="width:'+w+'%;background:'+o.color+';animation-delay:'+Math.min(idx*50,240)+'ms"></div></div>'+
     '</div>';
@@ -2214,7 +2229,7 @@ function renderStats(){
   for(let i=5;i>=0;i--){
     const d = new Date(y, m-i, 1);
     const s = summarize(monthRecords(d.getFullYear(), d.getMonth()));
-    months.push({ y:d.getFullYear(), m:d.getMonth(), amount:s.amount });
+    months.push({ y:d.getFullYear(), m:d.getMonth(), amount:s.amount, hours:s.hours });
   }
   const mmax = Math.max.apply(null, months.map(x=>x.amount).concat([1]));
   $('#trend').innerHTML = months.map(x=>{
@@ -2224,6 +2239,7 @@ function renderStats(){
       '<div class="vv">'+(x.amount>0?compact(x.amount):'')+'</div>'+
       '<div class="trend-bar '+(isCur?'on':'')+'" style="height:'+h+'%"></div>'+
       '<div class="lb">'+(x.m+1)+'月</div>'+
+      '<div class="lh">'+esc(x.hours>0?hoursText(x.hours):'\u00a0')+'</div>'+
     '</div>';
   }).join('');
 }
