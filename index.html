@@ -244,10 +244,15 @@ input::placeholder{color:var(--text-3)}
 .qadd-date{font-size:12px;font-weight:800;color:var(--paid);white-space:nowrap}
 .qadd-set{font-size:11.5px;font-weight:600;color:var(--text-3);background:none;border:0;padding:2px 0;flex:0 0 auto;white-space:nowrap}
 .qadd-set.done{color:var(--paid);opacity:.85}
-.qchips{display:flex;flex-wrap:wrap;gap:8px}
-.qchip{display:inline-flex;align-items:center;max-width:100%;border:0;background:var(--card);color:var(--text);border-radius:11px;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.25;text-align:left;overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(17,24,39,.05);transition:transform .13s ease}
-.qchip:active{transform:scale(.96)}
-.qchip.add{border:1.5px dashed var(--line);background:transparent;box-shadow:none;color:var(--text-3);font-weight:700}
+.qchips{display:flex;flex-wrap:wrap;gap:9px}
+.qchip{display:inline-flex;align-items:center;gap:9px;max-width:100%;border:0;background:var(--card);color:var(--text);border-radius:15px;padding:7px 13px 7px 7px;text-align:left;box-shadow:0 1px 2px rgba(17,24,39,.04),0 5px 14px rgba(17,24,39,.06);transition:transform .13s ease, box-shadow .13s ease}
+.qchip:active{transform:scale(.965);box-shadow:0 1px 2px rgba(17,24,39,.05)}
+.qchip .qav{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:13.5px;font-weight:800;flex:0 0 auto;letter-spacing:-.2px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.qchip .qtx{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:2px}
+.qchip .qn{font-size:13px;font-weight:800;color:var(--text);letter-spacing:-.2px;line-height:1.2;overflow-wrap:anywhere;text-align:left}
+.qchip .qr{font-size:10.5px;font-weight:700;color:var(--text-3);line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.qchip .qr b{color:var(--primary);font-weight:800}
+.qchip.add{border:1.5px dashed var(--line);background:transparent;box-shadow:none;color:var(--text-3);font-size:12.5px;font-weight:700;padding:8px 13px}
 .qadd-note{font-size:11px;color:var(--text-3);font-weight:600;margin:11px 2px 0;line-height:1.6}
 
 /* 空状态提示 */
@@ -1138,7 +1143,7 @@ function initial(name){
 
 /* ================= 状态 ================= */
 const KEY='gongshi_v1';
-const APP_VERSION='1.3.17';
+const APP_VERSION='1.3.18';
 function emptyState(){
   return { version:1, records:{}, presets:[], settings:{currency:'¥', theme:'light', autoBackup:true, jobColors:{}} };
 }
@@ -1620,6 +1625,17 @@ function renderCalendar(dir){
   if($('#monthList').style.display === 'block') renderMonthList(false);
 }
 
+function qchipHtml(p){
+  const hasH = Number(p.hours)>0;
+  return '<button class="qchip" data-preset="'+p.id+'">'+
+    '<span class="qav" style="background:'+colorOf(p.name)+'">'+esc(initial(p.name))+'</span>'+
+    '<span class="qtx">'+
+      '<span class="qn">'+esc(p.name)+'</span>'+
+      '<span class="qr"><b>'+esc(money(p.rate))+'/时</b>'+(hasH?' · '+hoursText(p.hours):'')+'</span>'+
+    '</span>'+
+  '</button>';
+}
+
 function renderQuickChips(){
   const wrap = $('#quickChips');
   const ps = state.presets || [];
@@ -1627,9 +1643,7 @@ function renderQuickChips(){
     wrap.innerHTML = '<button class="qchip add" id="chipAddNew">＋ 先建个快捷方式</button>';
     return;
   }
-  wrap.innerHTML = ps.map(p=>
-    '<button class="qchip" data-preset="'+p.id+'">'+esc(p.name)+'</button>'
-  ).join('') + '<button class="qchip add" id="chipAddNew">＋ 新建</button>';
+  wrap.innerHTML = ps.map(qchipHtml).join('') + '<button class="qchip add" id="chipAddNew">＋ 新建</button>';
 }
 
 function renderHomeTip(){
@@ -1709,9 +1723,8 @@ function renderSheet(){
     '</div>';
   }).join('') : '<div class="empty-line">这一天还没有记录</div>';
 
-  const chips = (state.presets.length ? state.presets.map(p=>
-      '<button class="qchip" data-preset="'+p.id+'">'+esc(p.name)+'</button>'
-    ).join('') : '<button class="qchip add" data-act="newpreset">＋ 先建个快捷方式</button>');
+  const chips = (state.presets.length ? state.presets.map(qchipHtml).join('')
+    : '<button class="qchip add" data-act="newpreset">＋ 先建个快捷方式</button>');
   const allPaid = list.length>0 && list.every(r=>r.paid);
 
   const ed = editingId ? state.records[editingId] : null;
