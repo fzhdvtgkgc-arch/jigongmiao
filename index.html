@@ -234,6 +234,22 @@ input::placeholder{color:var(--text-3)}
 .chip .rate{font-size:10.5px;color:var(--text-3);font-weight:600}
 .chip.add{border:1.5px dashed var(--line);background:transparent;box-shadow:none;color:var(--text-3);padding:9px 13px;font-size:12.5px;font-weight:700}
 
+/* 日期面板 · 快捷添加：纯文字标签，自动换行排满整块（照片样式） */
+.qadd{padding:4px 2px 0;margin-bottom:14px}
+.qadd-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+.qadd-l{display:flex;align-items:center;gap:7px;min-width:0}
+.qadd-title{font-size:14px;font-weight:800;color:var(--text);letter-spacing:-.2px}
+.qadd-plus{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;padding:0;border:0;background:var(--card);color:var(--text);font-size:15px;font-weight:800;line-height:1;box-shadow:0 1px 3px rgba(17,24,39,.10);flex:0 0 auto}
+.qadd-plus:active{transform:scale(.92)}
+.qadd-date{font-size:12px;font-weight:800;color:var(--paid);white-space:nowrap}
+.qadd-set{font-size:11.5px;font-weight:600;color:var(--text-3);background:none;border:0;padding:2px 0;flex:0 0 auto;white-space:nowrap}
+.qadd-set.done{color:var(--paid);opacity:.85}
+.qchips{display:flex;flex-wrap:wrap;gap:8px}
+.qchip{display:inline-flex;align-items:center;max-width:100%;border:0;background:var(--card);color:var(--text);border-radius:11px;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.25;text-align:left;overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(17,24,39,.05);transition:transform .13s ease}
+.qchip:active{transform:scale(.96)}
+.qchip.add{border:1.5px dashed var(--line);background:transparent;box-shadow:none;color:var(--text-3);font-weight:700}
+.qadd-note{font-size:11px;color:var(--text-3);font-weight:600;margin:11px 2px 0;line-height:1.6}
+
 /* 空状态提示 */
 .tip-card{
   margin-top:14px;background:var(--card);border-radius:var(--radius);padding:14px 16px;
@@ -1122,7 +1138,7 @@ function initial(name){
 
 /* ================= 状态 ================= */
 const KEY='gongshi_v1';
-const APP_VERSION='1.3.15';
+const APP_VERSION='1.3.16';
 function emptyState(){
   return { version:1, records:{}, presets:[], settings:{currency:'¥', theme:'light', autoBackup:true, jobColors:{}} };
 }
@@ -1698,13 +1714,9 @@ function renderSheet(){
   }).join('') : '<div class="empty-line">这一天还没有记录</div>';
 
   const chips = (state.presets.length ? state.presets.map(p=>
-      '<button class="chip" data-preset="'+p.id+'">'+
-        '<span class="av" style="background:'+colorOf(p.name)+'">'+esc(initial(p.name))+'</span>'+
-        '<span class="tx"><span class="name">'+esc(p.name)+'</span>'+
-        '<span class="rate">'+esc(money(p.rate))+(p.hours?' · '+hoursText(p.hours):'')+'</span></span>'+
-      '</button>'
-    ).join('') : '') +
-    '<button class="chip add" data-act="newpreset">'+(state.presets.length?'＋ 新建':'+ 先建个快捷方式')+'</button>';
+      '<button class="qchip" data-preset="'+p.id+'">'+esc(p.name)+'</button>'
+    ).join('') : '<button class="qchip add" data-act="newpreset">＋ 先建个快捷方式</button>');
+  const allPaid = list.length>0 && list.every(r=>r.paid);
 
   const ed = editingId ? state.records[editingId] : null;
   const fName  = ed ? ed.name  : '';
@@ -1736,11 +1748,20 @@ function renderSheet(){
       '<div>'+recHtml+'</div>'+
     '</div>'+
 
-    '<div class="card"><div class="card-pad">'+
-      '<div class="card-title">快捷添加 <span style="font-weight:600;color:var(--text-3)">点一下加到这天</span></div>'+
-      '<div class="chips" style="padding:0 0 2px">'+chips+'</div>'+
-      (state.presets.length ? '<p class="pal-note" style="margin-top:10px">没设默认时长的快捷方式，点了会先问一句做了几小时。</p>' : '')+
-    '</div></div>'+
+    '<div class="qadd">'+
+      '<div class="qadd-head">'+
+        '<div class="qadd-l">'+
+          '<span class="qadd-title">快捷添加</span>'+
+          '<button class="qadd-plus" data-act="newpreset" aria-label="新建快捷方式">＋</button>'+
+          '<span class="qadd-date">'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+WEEK[d.getDay()]+'</span>'+
+        '</div>'+
+        (list.length ? (allPaid
+          ? '<span class="qadd-set done">当天已全部结清</span>'
+          : '<button class="qadd-set" data-act="settleall">设置已结算</button>') : '')+
+      '</div>'+
+      '<div class="qchips">'+chips+'</div>'+
+      (state.presets.length ? '<p class="qadd-note">没设默认时长的快捷方式，点了会先问一句做了几小时。</p>' : '')+
+    '</div>'+
 
     (ed ?
     '<div class="card"><div class="card-pad">'+
@@ -3074,6 +3095,24 @@ function bind(){
 
     const np = e.target.closest('[data-act="newpreset"]');
     if(np){ const d=selDate; openPresetEditor(null, d); return; }
+
+    const sa = e.target.closest('[data-act="settleall"]');
+    if(sa && selDate){
+      const ids = dayRecords(selDate).filter(r=>!r.paid).map(r=>r.id);
+      if(!ids.length) return;
+      ids.forEach(id=>{ state.records[id].paid = true; });
+      save();
+      renderSheet(); renderCalendar();
+      if(view==='stats') renderStats();
+      toast('已把当天 '+ids.length+' 笔记为已结账', '撤销', ()=>{
+        ids.forEach(id=>{ if(state.records[id]) state.records[id].paid = false; });
+        save();
+        if(selDate) renderSheet();
+        renderCalendar();
+        if(view==='stats') renderStats();
+      });
+      return;
+    }
 
     const rec = e.target.closest('.rec');
     if(!rec || !e.target.closest('.swipe.on')){
