@@ -449,6 +449,80 @@ body.has-update .hero-top{padding-top:2px}
 .mlist-head b{font-size:14.5px;font-weight:800;letter-spacing:-.2px}
 .mlist-head span{font-size:11px;font-weight:700;color:var(--text-3)}
 .mlist-head .tot{margin-left:auto;font-size:12px;font-weight:800;color:var(--primary)}
+/* ============ 一键结算页 ============ */
+.pay-top{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;padding:2px 0 14px}
+.pay-back{border:0;background:none;font-family:inherit;font-size:26px;line-height:1;color:var(--text);text-align:left;padding:0 0 3px;cursor:pointer}
+.pay-title{font-size:17px;font-weight:800;letter-spacing:-.3px;text-align:center;color:var(--text)}
+.pay-help{border:0;background:none;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--primary);text-align:right;padding:4px 0;cursor:pointer}
+.pay-card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:14px 14px 13px;margin-bottom:10px}
+.pay-ct{font-size:13px;font-weight:800;color:var(--text);letter-spacing:-.1px;margin-bottom:11px}
+.pay-chips{display:flex;flex-wrap:wrap;gap:8px}
+.pay-chip{border:0;font-family:inherit;height:31px;padding:0 13px;border-radius:8px;background:var(--card-2);color:var(--text-2);font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s}
+.pay-chip.on{background:var(--primary);color:#fff;font-weight:800}
+.pay-range{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
+.pay-range .lb{font-size:13px;font-weight:600;color:var(--text-2);flex:0 0 auto}
+.pay-dates{display:flex;align-items:center;gap:5px;min-width:0}
+.pay-dates input{border:0;background:var(--card-2);border-radius:8px;height:30px;padding:0 7px;font-family:inherit;font-size:11.5px;font-weight:700;color:var(--text);min-width:0;width:104px;font-variant-numeric:tabular-nums;color-scheme:light}
+[data-theme="dark"] .pay-dates input{color-scheme:dark}
+.pay-dates span{color:var(--text-3);font-size:11px;flex:0 0 auto}
+.pay-frow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;background:none;font-family:inherit;padding:13px 0;text-align:left;cursor:pointer}
+.pay-frow + .pay-frow{border-top:1px solid var(--line)}
+.pay-frow:first-child{padding-top:2px}
+.pay-frow:last-child{padding-bottom:2px}
+.pay-frow .fl{font-size:13px;font-weight:700;color:var(--text);flex:0 0 auto}
+.pay-frow .fv{font-size:12.5px;font-weight:700;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%;text-align:right}
+.pay-frow .fv.on{color:var(--text)}
+.pay-note{flex:1;min-width:0;border:0;background:transparent;outline:none;text-align:right;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--text);padding:0}
+.pay-note::placeholder{color:var(--text-3);font-weight:600}
+.pay-sum3{display:flex;align-items:flex-start}
+.pay-sum3 .s3{flex:1;text-align:center;min-width:0}
+.pay-sum3 .s3 span{display:block;font-size:10.5px;font-weight:600;color:var(--text-3);margin-bottom:5px}
+.pay-sum3 .s3 .val{font-size:13.5px;font-weight:800;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.pay-sum3 .s3 .val i{font-style:normal;font-size:10.5px;font-weight:700;opacity:.85}
+@media (max-width:370px){
+  .pay-sum3 .s3 .val{font-size:11.5px}
+  .pay-sum3 .s3 .val i{font-size:9px}
+  .pay-dates input{width:96px;font-size:11px;padding:0 5px}
+}
+.pay-sum3 .s3.paid .val{color:var(--paid)}
+.pay-sum3 .s3.unpaid .val{color:var(--unpaid)}
+.pay-acts{display:flex;gap:10px;margin:14px 0 4px}
+.pay-btn{flex:1;height:46px;border:0;border-radius:12px;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;transition:transform .12s ease,opacity .15s}
+.pay-btn:active{transform:scale(.97)}
+.pay-btn.cancel{background:var(--primary-soft);color:var(--primary)}
+.pay-btn.ok{background:linear-gradient(135deg,var(--primary-2),var(--primary));color:#fff;box-shadow:0 8px 18px rgba(255,90,60,.25)}
+.pay-res-t{font-size:12px;font-weight:800;color:var(--text-3);margin:18px 2px 4px}
+.pay-day{font-size:12px;font-weight:700;color:var(--text-2);margin:12px 2px 7px;letter-spacing:.1px;font-variant-numeric:tabular-nums}
+.pay-list{background:var(--card);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.pay-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px}
+.pay-item + .pay-item{border-top:1px solid var(--line)}
+.pay-item .pl{font-size:12.5px;font-weight:700;color:var(--text);line-height:1.5;min-width:0;word-break:break-word}
+.pay-item .pl b{font-weight:800}
+.pay-item .pl .rt{color:var(--text-3);font-weight:600}
+.pay-item .pr{flex:0 0 auto;font-size:14px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.pay-empty{padding:26px 0 18px;text-align:center;font-size:12.5px;font-weight:600;color:var(--text-3)}
+
+/* 结算筛选选择器（底部弹层） */
+.pk-mask{position:fixed;inset:0;z-index:200;background:rgba(9,11,15,.42);animation:pkFade .2s ease}
+.pk-sheet{position:fixed;left:0;right:0;bottom:0;z-index:201;max-width:640px;margin:0 auto;background:var(--card);color:var(--text);border-radius:20px 20px 0 0;max-height:74dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);animation:pkUp .24s cubic-bezier(.3,1,.4,1);box-shadow:0 -12px 40px rgba(0,0,0,.2)}
+@keyframes pkFade{from{opacity:0}}
+@keyframes pkUp{from{transform:translateY(100%)}}
+.pk-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px;flex:0 0 auto}
+.pk-title{font-size:16px;font-weight:800;letter-spacing:-.2px}
+.pk-ok{border:0;background:none;font-family:inherit;font-size:14px;font-weight:800;color:var(--primary);padding:4px 0 4px 12px;cursor:pointer}
+.pk-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 18px 14px}
+.pk-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:0;background:none;font-family:inherit;padding:15px 2px;font-size:14px;font-weight:600;color:var(--text);text-align:left;cursor:pointer;border-bottom:1px solid var(--line)}
+.pk-opt:last-child{border-bottom:0}
+.pk-radio{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--text-3);flex:0 0 auto;display:grid;place-items:center;transition:all .15s}
+.pk-opt.on .pk-radio{border-color:var(--primary);background:var(--primary)}
+.pk-opt.on .pk-radio::after{content:'';width:7px;height:7px;border-radius:50%;background:#fff}
+.pk-wheel{display:flex;flex-direction:column;align-items:stretch;padding:6px 0 4px}
+.pk-wrow{border:0;background:none;font-family:inherit;font-size:15px;font-weight:700;color:var(--text-3);padding:12px 0;text-align:center;border-radius:14px;cursor:pointer}
+.pk-wrow.on{background:var(--card-2);color:var(--text);font-weight:800}
+.pk-help{font-size:12.5px;line-height:1.75;color:var(--text-2);font-weight:600;padding:2px 0 6px}
+.pk-help b{color:var(--text)}
+
+/* 旧的结算样式保留 */
 .pay-sum{display:flex;gap:8px;margin-bottom:12px}
 .pay-sum .ps{flex:1;border-radius:13px;padding:10px 12px;background:var(--card-2)}
 .pay-sum .ps b{display:block;font-size:16px;font-weight:800;letter-spacing:-.3px}
@@ -771,7 +845,7 @@ body.has-update .hero-top{padding-top:2px}
           <button class="icon-btn" id="monthListBtn" title="本月每天班次与收入" aria-label="本月每天班次与收入">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 9h18"/><path d="M7.5 13h4M7.5 17h7"/><path d="m15.5 15.5 1.6 1.6 3-3.4"/></svg>
           </button>
-          <button class="icon-btn" id="payBtn" title="一键结账" aria-label="一键结账">
+          <button class="icon-btn" id="payBtn" title="一键结算" aria-label="一键结算">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 13.5 4.5 4.5L15 10"/><path d="m13 17.5 2 2 6.5-7"/></svg>
           </button>
           <button class="icon-btn" id="todayBtn" title="回到今天">
@@ -1143,7 +1217,7 @@ function initial(name){
 
 /* ================= 状态 ================= */
 const KEY='gongshi_v1';
-const APP_VERSION='1.3.18';
+const APP_VERSION='1.3.19';
 function emptyState(){
   return { version:1, records:{}, presets:[], settings:{currency:'¥', theme:'light', autoBackup:true, jobColors:{}} };
 }
@@ -1675,6 +1749,7 @@ function openSheet(date){
   $$('#calGrid .day').forEach(el=> el.classList.toggle('sel', el.dataset.date===date));
 }
 function closeSheet(){
+  if(typeof payPickClose === 'function') payPickClose();
   $('#mask').classList.remove('on');
   $('#sheet').classList.remove('on');
   document.body.style.overflow='';
@@ -3580,103 +3655,297 @@ function monthAccordionRows(y, m){
   };
 }
 
-/* ================= 一键结账 ================= */
-function paySheetList(y, m){
-  const pre = y+'-'+pad2(m+1)+'-';
+/* ================= 一键结算 ================= */
+var paySt = null;
+var PAY_RANGES = [['month','本月'],['last','上月'],['3m','近3月'],['week','本周'],['lastWeek','上周'],['half1','上半月'],['half2','下半月']];
+
+function payRangeOf(preset, y, m){
+  const first = new Date(y, m, 1);
+  const lastD = new Date(y, m+1, 0);
+  if(preset==='month') return {from:ymd(first), to:ymd(lastD)};
+  if(preset==='last'){ return {from:ymd(new Date(y,m-1,1)), to:ymd(new Date(y,m,0))}; }
+  if(preset==='3m'){ return {from:ymd(new Date(y,m-2,1)), to:ymd(lastD)}; }
+  if(preset==='week' || preset==='lastWeek'){
+    const now = new Date();
+    const wd = (now.getDay()+6)%7;
+    const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate()-wd-(preset==='lastWeek'?7:0));
+    const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate()+6);
+    return {from:ymd(mon), to:ymd(sun)};
+  }
+  if(preset==='half1') return {from:ymd(first), to:ymd(new Date(y,m,15))};
+  if(preset==='half2') return {from:ymd(new Date(y,m,16)), to:ymd(lastD)};
+  return {from:ymd(first), to:ymd(lastD)};
+}
+
+function payList(){
+  const st = paySt; if(!st) return [];
+  const q = (st.note||'').trim().toLowerCase();
   return Object.values(state.records)
-    .filter(r=> r && typeof r.date==='string' && r.date.indexOf(pre)===0)
-    .sort((a,b)=> a.date<b.date?-1: a.date>b.date?1: (a.createdAt||0)-(b.createdAt||0));
+    .filter(r=> r && typeof r.date==='string' && r.date>=st.from && r.date<=st.to)
+    .filter(r=> st.type==='all' || (Number(r.hours)||0)>0)
+    .filter(r=> !st.name || (r.name||'未命名')===st.name)
+    .filter(r=> st.status==='all' || (st.status==='paid' ? !!r.paid : !r.paid))
+    .filter(r=> !q || String(r.note||'').toLowerCase().indexOf(q)>=0)
+    .sort((a,b)=> a.date<b.date?-1 : a.date>b.date?1 : (a.createdAt||0)-(b.createdAt||0));
+}
+
+function paySummaryHtml(list){
+  let pA=0,pN=0,uA=0,uN=0,tA=0;
+  list.forEach(r=>{ const a=recAmount(r); tA+=a; if(r.paid){pA+=a;pN++;} else {uA+=a;uN++;} });
+  function cell(cls,label,amt,n){
+    return '<div class="s3 '+cls+'"><span>'+label+'</span><div class="val">'+esc(money(amt))+'<i>/'+n+' 笔</i></div></div>';
+  }
+  return cell('paid','已结算',pA,pN)+cell('unpaid','未结算',uA,uN)+cell('total','合计',tA,list.length);
+}
+
+function payResultsHtml(list){
+  if(!list.length) return '<div class="pay-empty">没有符合条件的记录</div>';
+  let html='', last='', open=false;
+  list.forEach(r=>{
+    if(r.date!==last){
+      if(open) html+='</div>';
+      html += '<div class="pay-day">'+esc(r.date)+'</div><div class="pay-list">';
+      last=r.date; open=true;
+    }
+    html += '<div class="pay-item" data-id="'+esc(r.id)+'">'+
+      '<div class="pl"><b>工时</b> '+esc(hoursText(r.hours))+' × '+esc(r.name||'未命名')+' <span class="rt">('+esc(money(r.rate))+'/时)</span></div>'+
+      '<div class="pr">'+esc(money(recAmount(r)))+'</div>'+
+    '</div>';
+  });
+  if(open) html+='</div>';
+  return html;
+}
+
+function payRefreshResults(){
+  const list = payList();
+  const sumEl = $('#paySum'); if(sumEl) sumEl.innerHTML = paySummaryHtml(list);
+  const resEl = $('#payResults'); if(resEl) resEl.innerHTML = payResultsHtml(list);
+}
+
+function renderPaySheet(){
+  const st = paySt; if(!st) return;
+  const list = payList();
+  const hrCount = Object.values(state.records).filter(r=> r && typeof r.date==='string' && r.date>=st.from && r.date<=st.to && (Number(r.hours)||0)>0).length;
+  const statusTxt = st.status==='all' ? '全部' : (st.status==='paid' ? '已结算' : '待结算');
+  const ranges = PAY_RANGES.map(function(x){
+    return '<button class="pay-chip'+(st.preset===x[0]?' on':'')+'" data-range="'+x[0]+'">'+x[1]+'</button>';
+  }).join('');
+  const html =
+    '<div class="pay-top">'+
+      '<button class="pay-back" id="payBack" aria-label="返回">‹</button>'+
+      '<div class="pay-title">按工时结算</div>'+
+      '<button class="pay-help" id="payHelp">帮助</button>'+
+    '</div>'+
+    '<div class="pay-card">'+
+      '<div class="pay-ct">结算区间</div>'+
+      '<div class="pay-chips">'+ranges+'</div>'+
+      '<div class="pay-range"><span class="lb">自选</span>'+
+        '<div class="pay-dates"><input type="date" id="payFrom" value="'+esc(st.from)+'"><span>-</span><input type="date" id="payTo" value="'+esc(st.to)+'"></div>'+
+      '</div>'+
+    '</div>'+
+    '<div class="pay-card">'+
+      '<div class="pay-ct">打卡类型</div>'+
+      '<div class="pay-chips">'+
+        '<button class="pay-chip'+(st.type==='all'?' on':'')+'" data-ptype="all">全部</button>'+
+        '<button class="pay-chip'+(st.type==='hours'?' on':'')+'" data-ptype="hours">工时 '+hrCount+'</button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="pay-card">'+
+      '<button class="pay-frow" id="payNameBtn"><span class="fl">薪水</span><span class="fv'+(st.name?' on':'')+'">'+(st.name?esc(st.name):'请选择')+'</span></button>'+
+      '<button class="pay-frow" id="payStatusBtn"><span class="fl">结算状态</span><span class="fv on">'+statusTxt+'</span></button>'+
+      '<div class="pay-frow" style="cursor:default"><span class="fl">备注</span><input class="pay-note" id="payNote" type="text" placeholder="按备注筛选" value="'+esc(st.note)+'"></div>'+
+    '</div>'+
+    '<div class="pay-card">'+
+      '<div class="pay-ct">筛选汇总</div>'+
+      '<div class="pay-sum3" id="paySum">'+paySummaryHtml(list)+'</div>'+
+    '</div>'+
+    '<div class="pay-acts">'+
+      '<button class="pay-btn cancel" id="payCancelBtn">取消结算</button>'+
+      '<button class="pay-btn ok" id="payApplyBtn">全部结算</button>'+
+    '</div>'+
+    '<div class="pay-res-t">查询结果</div>'+
+    '<div id="payResults">'+payResultsHtml(list)+'</div>'+
+    '<div style="height:4px"></div>';
+
+  const sheetEl = $('#sheet');
+  const prevTop = sheetEl ? sheetEl.scrollTop : 0;
+  $('#sheetBody').innerHTML = html;
+  if(sheetEl) sheetEl.scrollTop = prevTop;
+
+  $('#payBack').addEventListener('click', closeSheet);
+  $('#payHelp').addEventListener('click', payShowHelp);
+
+  $$('#sheetBody [data-range]').forEach(function(b){
+    b.addEventListener('click', function(){
+      paySt.preset = b.dataset.range;
+      const rg = payRangeOf(paySt.preset, cur.y, cur.m);
+      paySt.from = rg.from; paySt.to = rg.to;
+      renderPaySheet();
+    });
+  });
+  $$('#sheetBody [data-ptype]').forEach(function(b){
+    b.addEventListener('click', function(){
+      paySt.type = b.dataset.ptype;
+      renderPaySheet();
+    });
+  });
+  const fromEl = $('#payFrom'), toEl = $('#payTo');
+  function onDateChange(){
+    if(!fromEl.value || !toEl.value) return;
+    let f = fromEl.value, t = toEl.value;
+    if(f > t){ const tmp = f; f = t; t = tmp; toast('开始日期晚于结束日期，已自动对调'); }
+    paySt.from = f; paySt.to = t; paySt.preset = 'custom';
+    renderPaySheet();
+  }
+  fromEl.addEventListener('change', onDateChange);
+  toEl.addEventListener('change', onDateChange);
+
+  const noteEl = $('#payNote');
+  noteEl.addEventListener('input', function(){
+    paySt.note = noteEl.value;
+    payRefreshResults();
+  });
+
+  $('#payNameBtn').addEventListener('click', payPickName);
+  $('#payStatusBtn').addEventListener('click', payPickStatus);
+  $('#payApplyBtn').addEventListener('click', function(){ payApply(true); });
+  $('#payCancelBtn').addEventListener('click', function(){ payApply(false); });
 }
 
 function openPaySheet(){
-  const y = cur.y, m = cur.m;
-  const list = paySheetList(y, m);
-  const unpaid = list.filter(r=>!r.paid);
-  const paid   = list.filter(r=> r.paid);
-  const uSum = unpaid.reduce((a,r)=>a+recAmount(r),0);
-  const pSum = paid.reduce((a,r)=>a+recAmount(r),0);
-
-  function row(r, mode){
-    const d = parseYmd(r.date);
-    return '<div class="pay-row" data-id="'+r.id+'">'+
-      '<span class="av" style="background:'+colorOf(r.name)+'">'+esc(initial(r.name))+'</span>'+
-      '<div class="pay-main">'+
-        '<div class="pn">'+esc(r.name)+'</div>'+
-        '<div class="d">'+(d? (d.getMonth()+1)+'月'+d.getDate()+'日 · ':'')+hoursText(r.hours)+' × '+esc(money(r.rate))+'</div>'+
-      '</div>'+
-      '<div class="pay-amt">'+esc(money(recAmount(r)))+'</div>'+
-      (mode==='unpaid'
-        ? '<button class="pay-toggle do" data-pay="'+r.id+'">标已结</button>'
-        : '<button class="pay-toggle undo" data-unpay="'+r.id+'">改未结</button>')+
-    '</div>';
-  }
-
-  let body = '';
-  if(list.length===0){
-    body = '<div class="empty-line" style="padding:24px 0">这个月还没有记录，去日历页记一笔吧</div>';
-  }else{
-    body =
-      '<div class="pay-sum">'+
-        '<div class="ps unpaid"><span>未结 '+unpaid.length+' 笔</span><b>'+esc(money(uSum))+'</b></div>'+
-        '<div class="ps paid"><span>已结 '+paid.length+' 笔</span><b>'+esc(money(pSum))+'</b></div>'+
-      '</div>'+
-      (unpaid.length
-        ? '<button class="btn primary block" id="payAll" style="margin-bottom:4px">一键全部结清（'+esc(money(uSum))+'）</button>'
-        : '<div class="empty-line" style="padding:6px 0 2px">这个月都结清了，等下一笔收入</div>')+
-      (unpaid.length ? '<div class="pay-sec">未结 · 点「标已结」逐笔结</div>'+ unpaid.map(r=>row(r,'unpaid')).join('') : '')+
-      (paid.length ? '<div class="pay-sec">已结 · 点「改未结」可撤回</div>'+ paid.map(r=>row(r,'paid')).join('') : '');
-  }
-
-  $('#sheetBody').innerHTML =
-    '<div class="sheet-head">'+
-      '<div>'+
-        '<div class="sheet-date">'+(m+1)+'月 · 一键结账</div>'+
-        '<div class="sheet-weekday">改完马上同步到统计和日历</div>'+
-      '</div>'+
-      '<button class="close-btn" id="payClose" aria-label="关闭">✕</button>'+
-    '</div>'+
-    '<div class="card"><div class="card-pad" style="padding-top:6px">'+body+'</div></div>';
-
+  const rg = payRangeOf('month', cur.y, cur.m);
+  paySt = { preset:'month', from:rg.from, to:rg.to, type:'all', name:'', status:'all', note:'' };
+  selDate = null; editingId = null;
+  renderPaySheet();
   $('#mask').classList.add('on');
   $('#sheet').classList.add('on');
   document.body.style.overflow = 'hidden';
   $('#sheet').scrollTop = 0;
-  selDate = null;
+}
 
-  $('#payClose').addEventListener('click', closeSheet);
-
-  function setPaid(id, v){
-    const r = state.records[id];
-    if(!r || r.paid===v) return;
-    r.paid = v;
-    save();
-    renderCalendar();
-    renderStats();
-    openPaySheet();   // 重建列表
+function payApply(toPaid){
+  const list = payList();
+  const targets = list.filter(r=> toPaid ? !r.paid : !!r.paid);
+  if(!targets.length){
+    toast(toPaid ? '没有待结算的记录' : '没有已结算的记录');
+    return;
   }
+  const before = targets.map(r=>({id:r.id, paid:r.paid}));
+  const sum = targets.reduce((a,r)=>a+recAmount(r),0);
+  targets.forEach(r=>{ r.paid = toPaid; });
+  save();
+  renderCalendar();
+  if(view==='stats') renderStats();
+  toast((toPaid?'已结算 ':'已取消结算 ')+targets.length+' 笔 · '+money(sum), '撤销', function(){
+    before.forEach(o=>{ const r = state.records[o.id]; if(r) r.paid = o.paid; });
+    save(); renderCalendar();
+    if(view==='stats') renderStats();
+    if($('#sheet').classList.contains('on') && paySt) renderPaySheet();
+  });
+  renderPaySheet();
+}
 
-  $$('#sheetBody [data-pay]').forEach(b=>{
-    b.addEventListener('click', ()=> setPaid(b.dataset.pay, true));
+/* 结算页的底部选择器 */
+function payPickClose(){
+  const el = document.getElementById('payPick');
+  if(el && el.parentNode) el.parentNode.removeChild(el);
+}
+function openPayPick(opt){
+  payPickClose();
+  const wrap = document.createElement('div');
+  wrap.id = 'payPick';
+  wrap.innerHTML = '<div class="pk-mask" id="pkMask"></div>'+
+    '<div class="pk-sheet" role="dialog" aria-modal="true">'+
+      '<div class="pk-head"><span class="pk-title">'+esc(opt.title)+'</span>'+
+        '<button class="pk-ok" id="pkOk">'+esc(opt.okLabel||'确定')+'</button></div>'+
+      '<div class="pk-body">'+opt.html+'</div>'+
+    '</div>';
+  document.body.appendChild(wrap);
+  wrap.querySelector('#pkMask').addEventListener('click', payPickClose);
+  wrap.querySelector('#pkOk').addEventListener('click', function(){
+    const r = opt.onOk ? opt.onOk() : null;
+    if(r === false) return;
+    payPickClose();
   });
-  $$('#sheetBody [data-unpay]').forEach(b=>{
-    b.addEventListener('click', ()=> setPaid(b.dataset.unpay, false));
+  if(opt.mount) opt.mount(wrap);
+}
+
+function payPickName(){
+  const st = paySt; if(!st) return;
+  const map = {};
+  Object.values(state.records).forEach(function(r){
+    if(!r || typeof r.date!=='string') return;
+    if(r.date < st.from || r.date > st.to) return;
+    const k = r.name || '未命名';
+    map[k] = (map[k]||0) + recAmount(r);
   });
-  const all = $('#payAll');
-  if(all) all.addEventListener('click', function(){
-    const before = unpaid.map(r=>({id:r.id, paid:r.paid}));
-    unpaid.forEach(r=>{ r.paid = true; });
-    save();
-    renderCalendar();
-    renderStats();
-    toast('已结清 '+before.length+' 笔 · '+money(uSum), '撤销', ()=>{
-      before.forEach(o=>{ const r = state.records[o.id]; if(r) r.paid = o.paid; });
-      save(); renderCalendar(); renderStats();
-      if($('#sheet').classList.contains('on')) openPaySheet();
-    });
-    openPaySheet();
+  const names = Object.keys(map).sort(function(a,b){ return map[b]-map[a]; });
+  let sel = st.name || '';
+  function row(val, label){
+    return '<button class="pk-opt'+(sel===val?' on':'')+'" data-val="'+esc(val)+'">'+
+      '<span>'+esc(label)+'</span><i class="pk-radio"></i></button>';
+  }
+  let html = row('', '全部薪水') + names.map(function(n){ return row(n, n); }).join('');
+  if(!names.length) html += '<div class="pay-empty">这个区间还没有记录</div>';
+  openPayPick({
+    title:'请选择薪水',
+    html: html,
+    mount: function(wrap){
+      const opts = wrap.querySelectorAll('.pk-opt');
+      opts.forEach(function(b){
+        b.addEventListener('click', function(){
+          sel = b.dataset.val;
+          opts.forEach(function(o){ o.classList.toggle('on', o===b); });
+        });
+      });
+    },
+    onOk: function(){
+      st.name = sel;
+      renderPaySheet();
+    }
   });
 }
 
+function payPickStatus(){
+  const st = paySt; if(!st) return;
+  const OPTS = [['all','全部'],['unpaid','待结算'],['paid','已结算']];
+  let sel = st.status;
+  const html = '<div class="pk-wheel">'+ OPTS.map(function(o){
+    return '<button class="pk-wrow'+(sel===o[0]?' on':'')+'" data-val="'+o[0]+'">'+o[1]+'</button>';
+  }).join('')+'</div>';
+  openPayPick({
+    title:'请选择结算状态',
+    html: html,
+    mount: function(wrap){
+      const rows = wrap.querySelectorAll('.pk-wrow');
+      rows.forEach(function(b){
+        b.addEventListener('click', function(){
+          sel = b.dataset.val;
+          rows.forEach(function(o){ o.classList.toggle('on', o===b); });
+        });
+      });
+    },
+    onOk: function(){
+      st.status = sel;
+      renderPaySheet();
+    }
+  });
+}
+
+function payShowHelp(){
+  openPayPick({
+    title:'结算帮助',
+    okLabel:'知道了',
+    html:'<div class="pk-help">'+
+      '<p style="margin:0 0 8px"><b>结算区间</b>：按月、周或半月快速选择，也可以直接改下方自选日期。</p>'+
+      '<p style="margin:0 0 8px"><b>筛选</b>：可按薪水、结算状态、备注缩小范围，汇总和结果会实时更新。</p>'+
+      '<p style="margin:0 0 8px"><b>全部结算</b>：把当前筛出的待结算记录标为已结算；<b>取消结算</b>：把已结算的改回待结算。</p>'+
+      '<p style="margin:0">点错了可以在提示条上点「撤销」恢复。</p>'+
+    '</div>'
+  });
+}
+
+/* 关闭抽屉时一并关掉结算选择器 */
 /* 统计页右上角：弹层一览 */
 function openMonthSheet(){
   const y = cur.y, m = cur.m;
